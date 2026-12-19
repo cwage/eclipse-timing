@@ -1,0 +1,2 @@
+source,table,tic,epoch_hjd,epoch_err_d,inner_d,inner_err_d,outer_d,outer_err_d,periastron_hjd,periastron_err_d,omega_deg,omega_err_deg,eccentricity,eccentricity_error,axis_light_d,axis_err_d
+10.1088/0004-6256/147/1/1,3,367106469,2453519.977385,0.000094,1.422819805,0.000000039,1582.1,4.0,2450403,20,318.3,4.8,0.471,0.050,0.00256,0.00010

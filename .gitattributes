@@ -1,0 +1,5 @@
+# Keep the bytes used by the measurement and forecast digests.
+* text=auto eol=lf
+*.csv -text diff whitespace=cr-at-eol
+*.png binary
+*.npz binary

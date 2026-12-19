@@ -1,0 +1,2 @@
+obsid,epic,source_id,date_utc,n,seconds,mask,offset_as,ra,dec,target_separation_as,fibre_separation_as,rv,rv_error,header_z,header_z_err,redshift,e_redshift,subclass,pipeline
+618308086,248817572,3883240976408010624,2017-12-18T21:26:00,3,1800,64,3.95,156.318158,11.10148,0.91277329909,4.36696692125,95.54,4.41,0.00031869,1.821e-05,0.0003186871,1.47102e-05,F9,v2.9.8

@@ -1,0 +1,23 @@
+.venv/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+data/raw/
+data/work/
+*.egg-info/
+build/
+dist/
+
+# The replay bundle carries these large products.
+/data/derived/*.npz
+/eclipses.html
+/bursts.html
+
+# Local reading copies and editor or environment files.
+/*.pdf
+.env
+.env.*
+.DS_Store

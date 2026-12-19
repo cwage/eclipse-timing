@@ -1,0 +1,2 @@
+source_id,ra,dec,parallax,parallax_error,ruwe,phot_g_mean_mag,phot_bp_mean_mag,phot_rp_mean_mag,bp_rp,has_xp_sampled
+3883240976408010624,156.318070598,11.1012652411,6.05636795188,0.077585384,4.763282,10.40675,10.786534,9.861051,0.9254837,True

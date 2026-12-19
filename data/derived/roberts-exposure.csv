@@ -1,0 +1,7 @@
+first_sector,last_sector,sample,total,ids,rows
+99,104,tested,1839,671,1562
+99,104,selected,520,122,241
+99,104,stable,115,19,40
+100,104,tested,1839,563,1164
+100,104,selected,520,84,160
+100,104,stable,115,16,28
