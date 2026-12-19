@@ -1,6 +1,7 @@
 """Independent checks of the timing-only search, model comparison and display."""
 
 import json
+from shutil import copyfile
 
 import numpy as np
 import pandas as pd
@@ -14,6 +15,27 @@ from eclipsetiming.free_archive import loss
 from eclipsetiming.free_compare import candidates, components
 from eclipsetiming.free_spectra import phase_speed, velocity
 from eclipsetiming.spectra import CA, WAVE, Spectra
+from tools import periods
+
+
+def test_reader_example_verifies_only_the_rebuilt_products(tmp_path, capsys):
+    for path in [*RESULTS.glob("free-period-*.csv"), *(ROOT / "figures").glob("free-period*")]:
+        if path.name not in {"free-period-midpoints.csv", "free-period-light.csv"}:
+            copyfile(path, tmp_path / path.name)
+    periods.verify(tmp_path)
+    periods.summary(tmp_path)
+    report = capsys.readouterr().out
+    assert "16 tables, 3 plots and the offline viewer" in report
+    assert "TIC 360951739   TESS eclipse times 899 days   Gaia sky motion 895 days" in report
+    assert "420 days in 28 of 29 spectra" in report
+    assert "TIC 289095474   TESS eclipse times 745 days   Gaia sky motion 744 days" in report
+    assert "375 days in 20 of 39 spectra" in report
+    (tmp_path / "free-period-archive.csv").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="free-period-archive.csv differs"):
+        periods.verify(tmp_path)
+    (tmp_path / "extra.csv").touch()
+    with pytest.raises(ValueError, match="extra.csv"):
+        periods.verify(tmp_path)
 
 
 def artificial():

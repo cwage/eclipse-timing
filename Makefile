@@ -46,7 +46,7 @@ HI_FIGURES += hi_flash_figure hi_wave_figure hi_viewer hi_mrs_figure hi_halpha_f
 
 .PHONY: hi-fetch hi-extract hi-analysis hi-render
 .PHONY: example highlights verify-checkout check-full bundle restore
-.PHONY: periods period-fit period-search period-light period-spectra
+.PHONY: periods period-fit period-search period-light period-spectra period-browser
 
 .PHONY: setup check test style analysis render reproduce fetch extract verify verify-raw score replay notes portable browser
 
@@ -83,7 +83,10 @@ example:
 highlights:
 	$(PY) tools/highlights.py
 
-# period-fit uses only events.csv. The light and spectral reductions require the replay data.
+# Only period-light needs the replay archive. The timing fit reads just events.csv.
+periods:
+	@$(PY) tools/periods.py
+
 period-fit:
 	$(PY) -m eclipsetiming.free_period
 	$(PY) -m eclipsetiming.free_window
@@ -93,9 +96,6 @@ period-fit:
 period-search: period-fit
 	$(PY) -m eclipsetiming.free_compare
 	$(PY) -m eclipsetiming.free_archive
-
-periods: period-search
-	$(PY) -m eclipsetiming.free_figure
 
 period-light:
 	$(PY) -m eclipsetiming.free_light
@@ -113,9 +113,11 @@ restore:
 portable: check-full
 	$(CAP) $(PY) tools/portable.py --replay
 
-browser:
+period-browser:
 	node --check src/eclipsetiming/free_viewer.js
 	$(CAP) uv run --no-project --python $(PY) tools/check_free_viewer.py
+
+browser: period-browser
 	node --check src/eclipsetiming/viewer.js
 	$(CAP) uv run --no-project --python $(PY) tools/check_viewer.py
 	node --check src/eclipsetiming/hi_viewer.js

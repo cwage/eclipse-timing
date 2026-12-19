@@ -12,6 +12,10 @@ to travel during part of the orbit. We can test that explanation because
 the changing delay predicts a speed. The 899-day timing model beat its
 420-day rival in [28 of 29 spectra](free-period-spectra.md).
 
+For **TIC 289095474**, 250 eclipses gave 745 days. Gaia measured 744.
+The timing estimate changed little when we left out a season. The spectra
+barely distinguished 745 days from 375 days.
+
 These are two previously selected systems. The [19-hour pair from the
 comet video](original.md) is a different star. We knew the Gaia results
 before designing this check. It tests the information in the eclipse

@@ -86,8 +86,26 @@ Each row covers one TESS observing run (`sector`) for one star system
 - `outer` uses Gaia’s measurements to account for changes in light travel time as the pair moves closer or farther away.
 
 The [check](tools/highlights.py) compares seven rebuilt tables and a plot
-with the saved copies. All commands above work in a fresh clone. The
-[full replay](docs/reproduce.md#replay-bundle) and [offline viewers](docs/reproduce.md#offline-viewers)
-need a separate data archive.
+with the saved copies.
+
+## How long is the wider orbit?
+
+If an eclipsing pair orbits a third star, its light has farther to travel
+during part of the orbit. This example uses early and late eclipses to
+estimate how long that wider orbit takes for two pairs. It runs offline
+after setup and takes a few minutes.
+
+```sh
+make periods
+```
+
+The last lines compare the [estimates from eclipse times](docs/free-period.md)
+with Gaia’s measurements of motion across the sky. They also show how often
+each orbit predicted the [calcium lines in Gaia’s spectra](docs/free-period-spectra.md)
+better than a shorter orbit.
+
+Open [figures/free-period.html](figures/free-period.html) locally to compare
+the orbits. All examples above use the files in Git. The
+[full replay](docs/reproduce.md#replay-bundle) needs a separate archive.
 
 [Input data](data/derived/) · [Results](results/) · [Plot index](docs/guide.md#plot-index) · [Methods](docs/methods.md) · [Tests](docs/reproduce.md#quick-check)

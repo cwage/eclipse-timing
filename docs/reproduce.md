@@ -34,22 +34,40 @@ Check Python style and types, the test suite, Markdown links and the
 make check
 ```
 
-A Git checkout includes 652 measurements, tables, figures and an interactive viewer.
+The check covers 654 files in Git, including the interactive viewer.
 With the data bundle absent, tests that require its contents are marked
 as skipped. A partial bundle fails verification. The five historical
 `report` entries preserve old hashes and are outside the current checks.
 
 ## Search for a wider orbit
 
-Repeat the [timing search](free-period.md) on both stars from the
-CSVs in the checkout. This works offline after setup. It searches
-100 to 3,000 days, omits entire seasons, tests alternative periods
-on simulated data, compares the results with Gaia, checks other
-telescopes and redraws three plots and an interactive viewer.
+Repeat the [timing search](free-period.md) for two eclipsing pairs and
+test the fitted orbits against [Gaia spectra](free-period-spectra.md).
+Everything needed is in Git. After setup this runs offline.
 
 ```sh
 make periods
 ```
+
+The [example](../tools/periods.py) searches periods from 100 to 3,000 days,
+leaves out whole observing seasons and tests simulated observations.
+It then compares the fits with Gaia and other surveys. It rebuilds 16 tables,
+three plots and the [interactive viewer](#offline-viewers) in a temporary
+directory and compares each file byte for byte with the saved copy.
+
+The last lines report the **wider orbit** from the elliptical fit. Each
+count gives the number of spectra where that fit predicted the calcium
+lines better than the alternative. We chose the best competing fit whose
+period differed by more than 10%.
+
+| System | TESS eclipse times | Gaia sky motion | Shorter alternative | Better predictions |
+|---|---:|---:|---:|---:|
+| TIC 360951739 | 899 days | 895 days | 420 days | 28 of 29 spectra |
+| TIC 289095474 | 745 days | 744 days | 375 days | 20 of 39 spectra |
+
+The spectra distinguish the two periods clearly for TIC 360951739.
+For TIC 289095474 the difference is small. We knew Gaia’s periods
+when we selected the pairs and kept them out of the timing fits.
 
 To stop before any comparison with Gaia or other archives, run just
 the fits, simulated measurements and omission tests. Their only data
@@ -59,19 +77,22 @@ input is [the list of TESS eclipse times](../data/derived/events.csv).
 make period-fit
 ```
 
-The [spectral plot](../figures/free-period-spectra.png) uses the saved
-[line samples and predictions](../results/free-period-lines.csv).
-The two commands below require the [replay bundle](#replay-bundle).
-The first measures the eclipses from scratch in two TESS reductions.
-The second tests the fitted periods against the original spectra and
-checks the prediction for each [calcium line](free-period-spectra.md).
-
-```sh
-make period-light
-```
+To repeat only the spectral comparison, start from the saved timing fits.
+The two [Gaia DR4](sources.md#observations-and-geometry) files contain
+[29 spectra of TIC 360951739](../data/derived/spectra-360951739.npz) and
+[39 of TIC 289095474](../data/derived/spectra-289095474.npz).
+Together they take less than 1 MB. The [width flags](../data/derived/width-quality.csv)
+let you check how the result changes when broad lines are excluded.
 
 ```sh
 make period-spectra
+```
+
+To remeasure the eclipses from two TESS light curve reductions, first
+restore the [replay bundle](#replay-bundle).
+
+```sh
+make period-light
 ```
 
 As a check on the inputs, we repeated the three stages in a clean
@@ -96,11 +117,11 @@ has a size and SHA-256 digest in the tracked manifest. The archive
 itself has 241,488,308 bytes and SHA-256
 `c6d6ef58b78370fd446c876d5845f00c062b750369739c850b06668125899ed4`.
 
-**For a fresh checkout**, place that archive at the path above.
+**For the full replay**, place that archive at the path above.
 The [restore tool](../tools/bundle.py) checks the complete set of names,
-sizes and hashes before installing missing files. It refuses to replace
-a different local file. In the original research directory these files
-are already in place.
+sizes and hashes before installing missing files. A fresh checkout already
+has the two spectral files. Restore verifies those and adds the other
+72 files. It refuses to replace a different local file.
 
 ```sh
 make restore
@@ -151,7 +172,14 @@ The [period tests](../tools/check_free_viewer.py), [eclipse tests](../tools/chec
 and [brightening tests](../tools/check_bursts.py)
 use Node, local Chrome or Chromium and a pinned Playwright version.
 The first run may fetch Playwright. The browser checks run with networking
-disabled in the browser context.
+disabled in the browser context. Check the wider-orbit viewer alone
+from a Git checkout.
+
+```sh
+make period-browser
+```
+
+With the bundle installed, check all three viewers.
 
 ```sh
 make browser
