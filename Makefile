@@ -45,7 +45,7 @@ HI_FIGURES := original_figure hi_figure hi_where hi_k2_figure hi_three_figure hi
 HI_FIGURES += hi_flash_figure hi_wave_figure hi_viewer hi_mrs_figure hi_halpha_figure hi_shape_figure hi_history_figure hi_north_figure hi_slow_figure hi_rave_figure
 
 .PHONY: hi-fetch hi-extract hi-analysis hi-render
-.PHONY: highlights verify-checkout check-full bundle restore
+.PHONY: example highlights verify-checkout check-full bundle restore
 
 .PHONY: setup check test style analysis render reproduce fetch extract verify verify-raw score replay notes portable browser
 
@@ -75,6 +75,9 @@ notes:
 check: style verify-checkout test notes
 
 check-full: verify check
+
+example:
+	@$(PY) tools/time_eclipses.py data/derived/original-light.csv --period-days 0.7985752 --epoch 2460937.0814024 --width-min 68
 
 highlights:
 	$(PY) tools/highlights.py

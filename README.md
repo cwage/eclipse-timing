@@ -1,46 +1,93 @@
-# Eclipse timing with TESS and Gaia
+# Eclipse timing
 
-[The 19-hour clip](docs/original.md) · [Guide by star](docs/guide.md) · [Plot index](docs/guide.md#plot-index) · [Illustrated notes](MORNING.md) · [Reproduce the analysis](docs/reproduce.md)
+This Python tool measures **how early or late an eclipse was**.
 
-## The star in the video
+When one star passes in front of another, their combined light dips.
+Give the tool a *light curve* (brightness over time) and a schedule
+of expected eclipses. It finds the middle of each deep dip and prints
+the difference from the predicted time in seconds.
 
-**TIC 33445288** dims twice every **19 hours and 10 minutes**. TESS
-measured the light. Gaia measured how fast the bright star was moving
-towards or away from us. Searching the 44 Gaia velocities on their own
-recovers the same period to the nearest minute.
+## Try it with real data
 
-[See the plot](figures/tic-33445288.png) · [TESS measurements](data/derived/original-light.csv) · [Gaia velocities](data/derived/original-speeds.csv)
+You need Git, GNU Make and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+If you already have the project, open a terminal in its directory and
+skip the first two commands.
 
-The evidence strongly favours two stars eclipsing each other. A third
-star is plausible. An [earlier catalogue](docs/original.md#priority-and-provenance)
-already flagged an eclipsing binary candidate.
+```sh
+git clone git@github.com:cwage/eclipse-timing.git
+```
 
-## Can we predict when an eclipse will arrive?
+```sh
+cd eclipse-timing
+```
 
-This test uses **two other systems**, TIC 360951739 and TIC 289095474.
-If an eclipsing pair travels around a third star, its light takes longer
-to reach us during the farther part of that orbit.
+Set up a local Python environment with the required libraries.
 
-We used the first three TESS seasons for each pair to set the short
-orbital clock. Accounting for the changing distance inferred from
-Gaia spectra improved the median timing error in all nine later
-observing runs. In December 2023 the error for TIC 289095474 fell
-from 11 minutes to 9 seconds across 16 eclipses.
+```sh
+make setup
+```
 
-![Two light curves and the timing errors for all nine later visits](figures/early.png)
+Time two eclipses using [39 hours of measurements](data/derived/original-light.csv)
+from the TESS space telescope. The data are included.
 
-We selected these stars after seeing the archive. [Giving each season
-equal weight](docs/early.md#what-breaks-the-sweep) changes the outcome for
-one of the nine visits. The [2027 predictions](MORNING.md#a-test-with-new-light)
-are a separate test.
+```sh
+make example
+```
 
-## Where to look next
+```csv
+cycle,mid_bjd_tdb,offset_s,depth_pct,status
+0,2460937.08077505,-54.2,3.54,fit
+1,2460937.88016443,16.1,3.60,fit
+```
 
-- [All nine visits](docs/early.md) and [individual timing errors](results/early-events.csv)
-- [Evidence for a wider eclipse in TIC 360951739](docs/depth.md) and the limits of that interpretation
-- [Data sources and prior work](docs/sources.md) and the [order of the tests](docs/decisions.md)
+**Read `offset_s` first.** The first eclipse came 54.2 seconds early.
+The next came 16.1 seconds late. Each row also gives the orbit number,
+the midpoint in days and the percentage of light lost.
+[See both dips on the graph.](figures/tic-33445288.png)
 
-The checkout includes the code, CSV measurements, results and figures.
-The [quick check](docs/reproduce.md#quick-check) rebuilds the 19-hour plot
-and seven tables from those files. The [full replay](docs/reproduce.md#replay-bundle)
-uses a separate local archive of spectra, pixels and interactive viewers.
+## Use your own light curve
+
+The [script](tools/time_eclipses.py) reads a CSV and prints CSV to the
+terminal. Replace the sample path and three numbers with yours.
+
+```sh
+PYTHONPATH=src .venv/bin/python tools/time_eclipses.py data/derived/original-light.csv --period-days 0.7985752 --epoch 2460937.0814024 --width-min 68
+```
+
+| Input | Meaning |
+| --- | --- |
+| `bjd_tdb` column | Observation times in days, in increasing order. Use full barycentric Julian dates on the TDB time scale. |
+| `relative_flux` column | Brightness relative to normal. Zero is normal and −0.01 is 1% dimmer. |
+| `--period-days` | Days between successive deep eclipses. |
+| `--epoch` | Predicted midpoint of one deep eclipse in the same time system. This is cycle zero. |
+| `--width-min` | Width of the dip in minutes, measured halfway down. |
+
+Use regularly spaced measurements covering both sides of each dip.
+The [fitter](src/eclipsetiming/tess.py) skips poorly sampled eclipses and
+searches up to 2% of an orbit before and after the prediction. A blank
+time means the fit hit that limit (`at_limit`) or found no dip (`no_dip`).
+Check the light curve before treating a fitted time as evidence of an eclipse.
+
+## Reproduce the TESS and Gaia analysis
+
+This check uses the included data to [estimate an orbital period](docs/original.md)
+from Gaia’s measurements of a star’s motion and [compare two predictions](docs/early.md)
+for eclipses in two other systems.
+
+```sh
+make highlights
+```
+
+Each row covers one TESS observing run (`sector`) for one star system
+(`tic`, its catalog number). Both columns give median errors in seconds.
+**Closer to zero is better.**
+
+- `constant` assumes equally spaced eclipses.
+- `outer` uses Gaia’s measurements to account for changes in light travel time as the pair moves closer or farther away.
+
+The [check](tools/highlights.py) compares seven rebuilt tables and a plot
+with the saved copies. All commands above work in a fresh clone. The
+[full replay](docs/reproduce.md#replay-bundle) and [offline viewers](docs/reproduce.md#offline-viewers)
+need a separate data archive.
+
+[Input data](data/derived/) · [Results](results/) · [Plot index](docs/guide.md#plot-index) · [Methods](docs/methods.md) · [Tests](docs/reproduce.md#quick-check)
