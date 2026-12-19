@@ -1,0 +1,35 @@
+[project]
+name = "eclipse-timing"
+version = "0.1.0"
+description = "Test eclipse times against independently measured Gaia orbits"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "astropy==6.1.7",
+    "matplotlib==3.10.3",
+    "numpy==2.2.6",
+    "pandas==2.3.1",
+    "scipy==1.13.1",
+    "tess-point==0.9.5.post1",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.1", "ruff==0.12.7", "mypy==1.17.0"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 105
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+ignore_missing_imports = true
+check_untyped_defs = true
+mypy_path = "src"
+python_version = "3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Between eclipses · TIC 350100733</title>
+<style>
+:root{--bg:#0d1822;--panel:#132331;--stroke:#304657;--soft:#afc2cc;--ink:#f0f4f3;--amber:#ffb763;--aqua:#69d2b6;--blue:#95b5ff;--chip:#203645}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;margin:auto;padding:28px 30px 48px}
+header,.spread,.head,.buttons,.legend,.control,.row{display:flex;align-items:center;gap:9px}
+.spread,.head,header{justify-content:space-between}
+header{color:var(--soft);font-size:12px;letter-spacing:1.4px;font-weight:600;text-transform:uppercase;flex-wrap:wrap}
+header strong{color:var(--aqua)} h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3.2vw,43px);letter-spacing:-1.3px;line-height:1.2;font-weight:640;margin:10px 0 7px}
+h2{font-size:16px;font-weight:630}.intro{color:var(--soft);font-size:15px;max-width:800px}
+.top{margin:19px 0 16px;display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:10px}
+button,select{font:inherit;font-weight:500;font-size:14px;min-width:0;background:var(--chip);border:1px solid var(--stroke);border-radius:7px;color:var(--ink);padding:8px 11px;min-height:38px;cursor:pointer}
+select{max-width:100%;padding-right:6px}button:hover,select:hover{background:#294459}button:disabled{opacity:.4;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.top button{display:flex;gap:8px;justify-content:space-between;align-items:center;text-align:left;font-size:14px}
+.top button span{color:var(--amber);font-weight:650}
+.top button[aria-pressed="true"]{border-color:var(--amber);background:#342d24}
+.grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(280px,1fr);gap:15px}
+.panel{border:1px solid var(--stroke);background:var(--panel);padding:18px;border-radius:13px;min-width:0}
+.legend{font-size:12px;flex-wrap:wrap;gap:7px 16px;margin-top:10px;color:var(--soft)}
+.legend span{display:flex;gap:6px;align-items:center}
+.legend i{display:block;width:16px;border-top:2px solid var(--aqua)}
+.legend .dot{border:0;background:var(--ink);border-radius:50%;width:6px;height:6px}
+.legend .blue{border-top:2px dashed var(--blue)}
+.legend .hollow{border:1.5px solid var(--soft);width:8px;height:8px}
+canvas{width:100%;display:block}
+#curve,#all{height:232px;cursor:crosshair;touch-action:pan-y}
+#all{height:90px}
+#frame{accent-color:var(--amber);min-width:0;cursor:pointer;width:100%;margin:0}
+.control{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;margin:10px 0 13px}
+.step{font-size:21px;padding:0 14px}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;padding-top:13px;border-top:1px solid var(--stroke)}
+.summary>div{min-width:0;border-left:1px solid var(--stroke);padding-left:15px}
+.summary>div:first-child{padding-left:0;border:none}
+.small,small,.muted,summary{font-size:12px;color:var(--soft)}
+.summary strong{display:block;font-weight:600;font-size:clamp(15px,1.45vw,21px);margin:0 0 2px}
+.amber{color:var(--amber)}.aqua{color:var(--aqua)}.blue{color:var(--blue)}
+#scene{width:100%;max-width:288px;aspect-ratio:1;cursor:crosshair;margin:12px auto 6px;background:#081420;border-radius:2px}
+#pixel{font-size:12px;text-align:center;color:var(--soft);min-height:20px}
+#outline{min-height:30px;padding:5px 8px;font-size:12px}
+#outline[aria-pressed=true]{color:var(--aqua);border-color:#498f86}
+#when{font-size:15px;letter-spacing:.1px;font-weight:600;color:var(--amber)}
+.meta{border-top:1px solid var(--stroke);margin-top:8px;padding-top:9px}
+.meta p{margin-top:4px}
+#warning{color:var(--amber)}
+.context{margin-top:15px;margin-bottom:14px}
+.context .spread{flex-wrap:wrap;gap:12px}
+.buttons select,.buttons button{font-size:13px;min-height:34px}
+#note{font-size:14px;color:var(--soft);margin:13px 2px}
+#note b{color:var(--ink)}details{border-top:1px solid var(--stroke);padding:13px 2px;color:var(--soft);font-size:14px;line-height:1.6}
+summary{cursor:pointer;font-weight:600;color:var(--ink);font-size:14px}
+details p{max-width:910px;margin-top:10px}#gap{min-height:17px;margin-top:7px}
+#detailUnit{margin-top:7px}.head select{font-size:13px;min-height:33px}
+@media(max-width:960px){main{padding:21px 17px}.panel{padding:14px}.grid{gap:12px}.summary>div{padding-left:10px}.top{grid-template-columns:1fr 1fr}.top select{grid-column:1/-1}.summary .small{font-size:11px}.buttons{gap:6px}}
+@media(max-width:790px){.grid{grid-template-columns:minmax(0,1fr)}.top button{font-size:13px}.shot{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;align-items:center}.shot .head{grid-column:1/-1}#scene{max-width:244px;margin:0 auto}.meta{border-top:0;margin:0;padding:0}#pixel{grid-column:1;grid-row:3}.summary strong{font-size:17px}.context .buttons{width:100%;flex-wrap:wrap}}
+@media(max-width:540px){main{padding:17px 10px 30px}header{gap:4px;font-size:10px}.intro{font-size:14px}.panel{padding:12px}.top{gap:7px;margin-top:13px}.top button{display:block;padding:8px}.top button span{display:block}.head h2{font-size:14px}.head select{max-width:47%}.legend{gap:5px 10px;font-size:11px}.summary strong{font-size:14px}.summary .small{display:block;line-height:1.3;font-size:11px}.summary>div{padding-left:7px}.control{gap:8px}.shot{gap:9px}.shot .small,#pixel{font-size:11px}#when{font-size:13px}#curve{height:202px}.context .buttons select{flex-basis:100%}.buttons button{padding:6px 8px}.spread .small{line-height:1.3;font-size:11px}}
+@media(max-width:550px){.context>.spread:last-child{display:grid;grid-template-columns:1fr 1fr;gap:5px}.context>.spread:last-child span:nth-child(2){grid-row:2;grid-column:1/-1;text-align:center}.context>.spread:last-child span:last-child{text-align:right}}
+@media(max-width:360px){.shot{display:block}#scene{margin:10px auto}#pixel{margin-top:5px}.summary strong{font-size:13px}.top button{font-size:12px}.head h2{font-size:13px}.legend{font-size:10px}.head select{font-size:12px}.meta{margin-top:8px}}
+</style>
+</head>
+<body><main>
+<header><strong>Kepler &nbsp; / &nbsp; TESS</strong><span>TIC 350100733 &nbsp; · &nbsp; EPIC 248817572</span></header>
+<h1>Between eclipses</h1>
+<p class="intro">The deeper eclipse repeats every 33 hours. Sometimes the light rises in minutes. Pick a dot to see the exposure and compare it with the same part of the orbit 33 hours earlier and later.</p>
+<div class="top">
+<button id="july" aria-pressed="true">5 July 2017 <span>+6.06%</span></button>
+<button id="november" aria-pressed="false">21 November 2023 <span>+1.99%</span></button>
+<select id="events" aria-label="Jump to a brightening or another candidate"></select>
+</div>
+<div class="grid">
+<section class="panel">
+<div class="head"><h2 id="visitName">Brightness</h2>
+<select id="span" aria-label="Time window"><option value="short">Around this point</option><option value="36">36 hours</option><option value="96">4 days</option><option value="192">8 days</option></select></div>
+<div class="legend"><span><i class="dot"></i>Measured</span><span><i></i>One orbit earlier</span><span><i class="blue"></i>One orbit later</span><span id="flagKey"><i class="hollow"></i>SPOC flag</span></div>
+<p id="detailUnit" class="small">Thousands of electrons per second</p>
+<canvas id="curve" role="img" tabindex="0" aria-label="Selected segment of the light curve. Arrow keys move one exposure."></canvas>
+<div class="control"><button class="step" id="back" aria-label="Previous exposure">‹</button>
+<input id="frame" type="range" min="0" max="0" value="0" aria-label="Exposure in this visit">
+<button class="step" id="forward" aria-label="Next exposure">›</button></div>
+<div class="summary" aria-live="polite">
+<div><strong id="light"></strong><span class="small">Measured, e⁻/s</span></div>
+<div><strong id="usual"></strong><span class="small">Mean of both orbits</span></div>
+<div><strong class="amber" id="change"></strong><span class="small">Above or below mean</span></div>
+</div>
+<p id="gap" class="small"></p>
+</section>
+<section class="panel shot">
+<div class="head"><h2>One exposure</h2><button id="outline" aria-pressed="true">Aperture</button></div>
+<canvas id="scene" width="520" height="520" role="img" aria-label="A single exposure with the selected pixels outlined"></canvas>
+<div id="pixel">Point at a pixel to inspect its light.</div>
+<div class="meta"><div id="when"></div><p class="small" id="duration"></p><p class="small" id="measurement"></p><p class="small" id="btjd"></p><p id="warning" class="small"></p></div>
+</section>
+</div>
+<section class="panel context">
+<div class="spread">
+<div><h2>Whole visit</h2><div class="small" id="total"></div></div>
+<div class="buttons"><select id="visit" aria-label="Choose a visit"></select><button id="prev">‹ Earlier eclipse</button><button id="next">Later eclipse ›</button></div>
+</div>
+<canvas id="all" role="img" aria-label="All retained exposures in the visit. Click to move the upper window."></canvas>
+<div class="spread"><span class="small" id="start"></span><span class="small">Click anywhere to move through the visit.</span><span class="small" id="end"></span></div>
+</section>
+<p id="note"></p>
+<details><summary>What was measured, and what remains uncertain?</summary>
+<p>The field contains an unresolved eclipsing pair. The two featured events have a fast rise, slower fading and extra light near the eclipse position. A stellar flare is a plausible explanation. The observations do not establish which star produced the light. The other selections include weaker events and one ambiguous change.</p>
+<p>Each dot corresponds to a single exposure. The camera has already combined many shorter integrations. Each image shows the recorded, calibrated pixels with sky light removed. The colour scale is nonlinear and stays fixed within a visit. Unavailable Kepler pixels have hatching. The outline encloses the pixels used for the sum. Each square is roughly four arcseconds wide in Kepler, 21 in TESS. Sky orientation changes between visits.</p>
+<p>The two lines interpolate adjacent measurements at the same orbital phase, 1.371459 days before and after. They break at gaps. The orange percentage uses their mean. This comparison includes slow changes in the system. A local trend gives a smaller rise for the November event. The earlier and later values are estimates, and no value is supplied when the surrounding data are missing.</p>
+<p>Time is the approximate midpoint at the spacecraft in UTC. The graph uses elapsed time at the Solar System barycentre. The UTC label gives the reference exposure time to the nearest second. A marked gap means one or more exposures are absent from the retained series. The TESS-SPOC quality value belongs to a separate reduction of the same exposures. On 21 November it flags one impulsive outlier. The rise persists when that exposure is excluded.</p>
+<p>The eclipse buttons select the closest actual exposure to each measured deep minimum with adequate coverage. The bottom strip shows the whole visit. The yellow band marks the current window. Use the step buttons or keyboard arrows to move one exposure, including across any gap. The file contains all 18,232 exposures and works offline.</p>
+</details>
+<noscript>Enable JavaScript to step through the embedded images.</noscript>
+</main><script>/*JS*/</script></body></html>
