@@ -1,0 +1,228 @@
+"""Independent checks of the timing-only search, model comparison and display."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+from numpy.testing import assert_allclose
+
+from eclipsetiming import free_kepler as elliptical
+from eclipsetiming import free_period as period
+from eclipsetiming.core import DAY, DERIVED, PRIMARY, RESULTS, ROOT, C, table
+from eclipsetiming.free_archive import loss
+from eclipsetiming.free_compare import candidates, components
+from eclipsetiming.free_spectra import phase_speed, velocity
+
+
+def artificial():
+    # Vary run sizes so equal weight per run cannot silently become equal per event.
+    rng = np.random.default_rng(803)
+    dates = np.concatenate(
+        [day + np.arange(i + 8) for i, day in enumerate((-1150, -720, -600, -210, 115, 510, 875, 1175))]
+    )
+    sector = np.repeat(np.arange(8), np.arange(8, 16))
+    return pd.DataFrame(
+        dict(t=dates, y=rng.normal(0, 80, len(dates)), sector=sector, season=sector // 2)
+    )
+
+
+def test_projected_scan_matches_direct_weighted_solutions():
+    d = artificial()
+    w = period.weights(d)
+    assert_allclose(np.bincount(d.sector, weights=w), 1 / 8)
+    freq = 1 / np.array([100.0, 435.0, 800.0, 3000.0])
+    y = np.stack([d.y.to_numpy(), d.y.to_numpy()[::-1]], axis=1)
+    scan = period.Scan(d.t.to_numpy(), w, freq)
+    reduced = scan.baseline(y) - scan.gain(y)
+    for j, f in enumerate(freq):
+        angle = 2 * np.pi * f * d.t
+        full = np.column_stack([np.ones(len(d)), d.t, np.sin(angle), np.cos(angle)])
+        X = full * np.sqrt(w[:, None])
+        Y = y * np.sqrt(w[:, None])
+        e = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+        assert_allclose(reduced[j], (e**2).sum(axis=0), rtol=1e-10)
+    p, gain, base = scan.trials(y)
+    assert_allclose(base - gain, reduced.min(axis=0))
+    assert_allclose(p, 1 / freq[reduced.argmin(axis=0)])
+
+
+def test_recover_injected_period_and_keep_cycle_clock_free():
+    d = artificial()
+    t = d.t.to_numpy()
+    signal = 300 * np.sin(2 * np.pi * t / 645.67 + 1.2)
+    d["y"] = signal + 0.2 * t - 350
+    for delta in (0, 1000 + 0.5 * t):
+        peaks, _ = period.search(d.assign(y=d.y + delta), np.linspace(*period.BOUNDS, 1501))
+        assert peaks[0]["period_d"] == pytest.approx(645.67, abs=1e-4)
+        assert peaks[0]["amplitude_s"] == pytest.approx(300, abs=1e-4)
+        assert peaks[0]["rms_s"] < 1e-4
+
+
+def test_timing_input_rejects_mixed_cycle_counts():
+    d = table("events", DERIVED)
+    changed = d.copy()
+    changed.loc[d.tic == PRIMARY[0], "offset_s"] += np.arange((d.tic == PRIMARY[0]).sum()) ** 2
+    with pytest.raises(ValueError, match="Inconsistent short clock"):
+        period.sample(changed, PRIMARY[0])
+
+
+def test_all_season_scores_against_lstsq():
+    d = artificial()
+    t = d.t.to_numpy()
+    phase = 0.62
+    ecc = 0.55
+    f = 1 / 509.3
+    u = elliptical.kepler(2 * np.pi * f * t + phase, ecc)
+    calc = elliptical.Scores(d)
+    costs = calc.cost(u[None, :])[0]
+    for omit, score in zip(calc.omit, costs, strict=True):
+        test = d[d.season != omit]
+        x = elliptical.ellipse(test.t.to_numpy(), f, ecc, phase)
+        _, rms = period.fit(x, test.y.to_numpy(), period.weights(test))
+        assert score == pytest.approx(rms**2, abs=1e-8)
+
+
+def test_ellipse_derivatives_and_recovery():
+    d = artificial()
+    t = d.t.to_numpy()
+    p = np.array([1000 / 675, 0.37, 2.3, 29.0, 66.0, 140.0, -220.0])
+    y, jac = elliptical.evaluate(p, t)
+    for j, h in enumerate(np.eye(len(p)) * 1e-6):
+        change = elliptical.evaluate(p + h, t)[0] - elliptical.evaluate(p - h, t)[0]
+        assert_allclose(jac[:, j], change / 2e-6, atol=2e-6)
+    d["y"] = y
+    _, peaks, failures = next(
+        elliptical.solve_grid(d, np.linspace(*period.BOUNDS, 361), np.array([0.2, 0.4, 0.6]), 12)
+    )
+    assert peaks[0]["period_d"] == pytest.approx(675, abs=1e-4)
+    assert peaks[0]["ecc"] == pytest.approx(0.37, abs=1e-6)
+    assert peaks[0]["rms_s"] < 1e-5
+
+
+@pytest.mark.parametrize("center", [True, False])
+def test_refitted_block_losses(center):
+    rng = np.random.default_rng(512)
+    idx = np.repeat(np.arange(11), 9)
+    x = np.column_stack((np.ones(len(idx)), rng.normal(size=(len(idx), 6))))
+    y = rng.normal(size=len(idx))
+    blocks = rng.multinomial(11, np.ones(11) / 11, size=9)
+    ss, _ = loss(x, y, idx, blocks, center)
+    if center:
+        x = np.column_stack((x[:, 1:], np.eye(11)[idx]))
+    for i, row in enumerate(blocks):
+        times = np.repeat(np.arange(len(idx)), row[idx])
+        beta = np.linalg.lstsq(x[times], y[times], rcond=None)[0]
+        assert ss[i] == pytest.approx(np.sum((y[times] - x[times] @ beta) ** 2), abs=1e-8)
+
+
+@pytest.mark.parametrize("tic", PRIMARY)
+def test_replay_scores_and_all_points(tic):
+    events = table("events", DERIVED)
+    d = period.sample(events, tic)
+    fits = dict(candidates(RESULTS, tic))
+    estimates = table("free-period-ellipses", RESULTS)
+    scores = table("free-period-ellipse-held", RESULTS)
+    for season, g in d.groupby("season"):
+        row = estimates[
+            (estimates.tic == tic) & (estimates.omit == season) & (estimates["rank"] == 1)
+        ].iloc[0]
+        expected = scores[(scores.tic == tic) & (scores.season == season)].set_index("sector")
+        diff = g.y.to_numpy() - sum(components(row, g.t.to_numpy()))
+        assert_allclose(
+            g.assign(error=diff).groupby("sector").error.median(), expected.periodic_s, atol=1e-6
+        )
+    name = ROOT / "figures/free-period.html"
+    prepared = name.read_text().split('id="data">')[1].split("</script>")[0]
+    view = next(item for item in json.loads(prepared) if item["tic"] == tic)
+    assert len(view["points"]) == len(d)
+    for key in ("sine", "ellipse"):
+        for trace, suffix in [("main", ""), ("other", "-other")]:
+            resid = [v[1] - view[key][trace][int(i)] for i, v in view["points"].items()]
+            assert np.sqrt(period.weights(d) @ np.square(resid)) == pytest.approx(
+                fits[key + suffix].rms_s, abs=0.01
+            )
+    assert_allclose(
+        view["days"] * DAY,
+        np.median(
+            np.diff(d.t)
+            / np.diff(
+                events.loc[(events.tic == tic) & (events.cycle % 1 == 0)].sort_values("cycle").cycle
+            )
+        )
+        * DAY,
+        atol=1e-4,
+    )
+
+
+def test_saved_light_only_periods():
+    events = table("free-period-midpoints", RESULTS)
+    summary = table("free-period-light", RESULTS)
+    for row in summary.itertuples():
+        q = events.loc[(events.tic == row.tic) & (events.source == row.source)]
+        assert len(q) == row.n
+        assert len(q.cycle.unique()) == row.n
+        d = period.sample(q, row.tic)
+        best = period.search(d)[0][0]
+        assert best["period_d"] == pytest.approx(row.period_d, abs=1e-4)
+
+
+@pytest.mark.parametrize("tic", PRIMARY)
+def test_timing_derivative_and_orbital_phase(tic):
+    t = np.linspace(-2310, 1510, 127)
+    h = 1e-4
+    for _, model in candidates(RESULTS, tic):
+        lo = components(model, t - h)
+        hi = components(model, t + h)
+        numerical = C * (hi[1] - lo[1]) / (2 * h * DAY + hi[0] - lo[0])
+        assert_allclose(velocity(model, t), numerical, atol=5e-7)
+        epoch = 1658.7
+        inner = 1.2
+        nominal = epoch + np.arange(-1200, 2300, 0.25) * inner
+        clock = nominal - period.PIVOT
+        arrival = nominal + sum(components(model, clock)) / DAY
+        short, v = phase_speed(model, arrival, inner, epoch)
+        assert_allclose(short.reshape(-1, 4), np.tile([0, -1, 0, 1], (len(short) // 4, 1)), atol=1e-10)
+        assert_allclose(v, velocity(model, clock), atol=1e-9)
+
+
+def test_spectral_scores_reconcile_all_transits_and_intervals():
+    loss = table("free-period-spectra", RESULTS)
+    fits = table("free-period-folds", RESULTS)
+    assert not loss.duplicated(["tic", "variant", "transit_id"]).any()
+    for tic, n in zip(PRIMARY, [29, 39], strict=True):
+        base = loss[(loss.tic == tic) & (loss.variant == "base")]
+        assert len(base) == n and base.group.nunique() == 6
+        for key, model in candidates(RESULTS, tic):
+            # Recover the date in the reference clock independently by Newton iteration.
+            t = base.btjd.to_numpy() - period.PIVOT
+            reference = t.copy()
+            for _ in range(3):
+                derivative = (1 + model.trend_s_per_kd / (1000 * DAY)) * (
+                    1 + velocity(model, reference) / C
+                )
+                reference -= (reference - t + sum(components(model, reference)) / DAY) / derivative
+            assert_allclose(base[key + "_kms"], velocity(model, reference), atol=1e-7)
+    for (tic, variant, name), sub in fits.groupby(["tic", "variant", "model"]):
+        data = loss[(loss.tic == tic) & (loss.variant == variant)]
+        sums = data.groupby("group")[name].agg(["size", "sum"])
+        assert_allclose(sub.n, sums["size"])
+        assert_allclose(sub.sse, sums["sum"], atol=1e-9)
+
+
+def test_calcium_score_from_published_wavelengths_and_flux():
+    pixels = table("free-period-lines", RESULTS)
+    scores = table("free-period-spectra", RESULTS)
+    transits = scores[scores.variant == "base"].set_index("transit_id")
+    assert not pixels.duplicated(["transit_id", "nm"]).any()
+    assert set(pixels.transit_id) == set(transits.index)
+    assert set(pixels.line) == {1, 2, 3}
+    for k in ("ellipse", "ellipse-other"):
+        cost = pixels.weight * (pixels[k] - pixels.flux) ** 2
+        assert_allclose(
+            cost.groupby(pixels.transit_id).sum().loc[transits.index], transits[k], atol=1e-9
+        )
+    factors = table("free-period-speed", RESULTS)
+    assert (factors.omit.eq(-1) == factors.sse.isna()).all()
+    assert (factors.pair_scale.abs() <= 6).all()
+    assert (factors.slow_scale.abs() <= 9).all()

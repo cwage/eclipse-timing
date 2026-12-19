@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eclipse times between TESS visits</title>
+<style>
+:root{--paper:#fafaf6;--ink:#182e40;--muted:#496073;--green:#006d62;--alt:#774187;--line:#d6dfe2;--wash:#eaf0ee}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1110px,94vw);margin:0 auto;padding:24px 12px 30px}
+header,.toolbar,.bar,.buttons,.legend,label{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.toolbar,.bar{justify-content:space-between}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+header strong{font-size:12px;letter-spacing:.14em}
+h1{font:600 clamp(29px,4vw,46px)/1.15 Georgia,serif;margin:22px 0 6px;letter-spacing:-.035em}
+p{margin:5px 0;color:var(--muted)}
+select,button{border:1px solid #b9c9ce;border-radius:5px;padding:8px 12px;font:600 14px/1.3 system-ui;color:var(--ink);background:var(--paper);cursor:pointer}
+button:hover,select:hover{background:var(--wash)}
+:focus-visible{outline:3px solid #c96322;outline-offset:3px}
+.toolbar{margin:22px 0 14px}
+label{font-size:14px;color:var(--muted);gap:8px}
+[role=group]{display:inline-flex}
+[role=group] button{border-radius:0}
+[role=group] button:first-child{border-radius:5px 0 0 5px}
+[role=group] button:last-child{border-radius:0 5px 5px 0;border-left:0}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+.legend{gap:8px 22px;font-size:14px;padding:7px 0}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend span:before{content:"";width:24px;border-top:3px solid}
+#sample:before{width:8px;height:8px;border:0;background:var(--ink);border-radius:50%}
+#primary{color:var(--green);font-weight:700}
+#other{color:var(--alt);font-weight:700}
+#other:before{border-top-style:dashed}
+svg{display:block;width:100%;height:clamp(235px,33vh,375px);touch-action:pan-y;cursor:crosshair;overflow:visible}
+svg text{font:12px system-ui,sans-serif;fill:var(--muted)}
+#cursor{display:block;margin:0 0 11px 54px;width:calc(100% - 64px);accent-color:var(--green);cursor:pointer}
+.readout{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:12px;padding:14px 0;margin:6px 0 12px;border-block:1px solid var(--line)}
+.readout span{display:block;font-size:13px;color:var(--muted)}
+.readout b{font-size:clamp(16px,2vw,20px)}
+#modelA{color:var(--green)}
+#modelB{color:var(--alt)}
+#observed{font-size:14px;color:var(--muted)}
+#explain{margin-top:20px;max-width:89ch;color:var(--ink)}
+details{font-size:14px;color:var(--muted);margin-top:14px}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+@media(max-width:740px){main{padding:14px 5px}.readout{grid-template-columns:1fr 1fr}.toolbar{margin-top:14px;gap:8px}
+select,button{padding:8px;font-size:13px}.legend{gap:5px 14px;font-size:13px}.buttons{gap:6px}header{gap:7px}p{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>TESS &nbsp; / &nbsp; ECLIPSE TIMING</strong>
+<label>Star system <select id="star"></select></label></header>
+<h1>What happened between observations?</h1>
+<p id="intro"></p>
+<div class="toolbar">
+<div role="group" aria-label="What to compare">
+<button id="rival" aria-pressed="true">Compare two orbits</button><button id="gaia" aria-pressed="false">Compare with Gaia</button>
+</div>
+<label>Orbit shape <select id="shape"><option value="ellipse">Elliptical</option><option value="sine">Circular</option></select></label>
+</div>
+<div class="legend"><span id="sample"></span><span id="primary"></span><span id="other"></span></div>
+<svg id="chart" role="img" aria-label="Eclipse timing offsets in minutes. The points are TESS observations. The two lines are models."></svg>
+<input type="range" id="cursor" aria-label="Select an expected deep eclipse" min="0" step="1" value="0">
+<div class="readout" aria-live="polite">
+<div><span id="dateLabel">Expected eclipse</span><b id="date"></b></div>
+<div><span id="labelA"></span><b id="modelA"></b></div>
+<div><span id="labelB"></span><b id="modelB"></b></div>
+<div><span>Difference</span><b id="difference"></b></div>
+</div>
+<div class="bar"><div id="observed"></div><div class="buttons">
+<button id="widest">Largest difference</button><button id="next">Next measured eclipse</button></div></div>
+<p id="explain"></p>
+<details><summary>About the measurements</summary>
+<p>Each dot is a deep eclipse timed from TESS images. Shading spans the first to last measured eclipse of each run. A line between dots is a calculation. The slider steps through one predicted eclipse at a time. Dates use the nominal cycle time in barycentric dynamical time.</p>
+<p>Both choices of orbit shape use the same data. We searched periods from 100 to 3,000 days, refitting the close pair’s period and starting time at every trial. The comparison uses the strongest rival more than 10% away in period. We measured the root mean square error on the same eclipses used in each fit, giving each observing run equal weight.</p>
+<p>Zero means the eclipse was on time according to a fixed schedule for that star. We used the short period and starting time from the best elliptical fit for this display. A different starting schedule changes what counts as early or late.</p>
+<p>Gaia measured motion on the sky. To compare the predicted changes in light travel time, we adjusted the vertical offset and one signed scale while leaving Gaia’s orbital period and phase fixed. The two systems were selected after inspecting the archive.</p>
+</details>
+<noscript>Enable JavaScript to explore the measurements. The adjacent PNG figures show the same comparisons.</noscript>
+</main>
+<script type="application/json" id="data">__TRACKS__</script>
+<script>__CODE__</script>
+</body>
+</html>

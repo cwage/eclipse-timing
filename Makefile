@@ -46,6 +46,7 @@ HI_FIGURES += hi_flash_figure hi_wave_figure hi_viewer hi_mrs_figure hi_halpha_f
 
 .PHONY: hi-fetch hi-extract hi-analysis hi-render
 .PHONY: example highlights verify-checkout check-full bundle restore
+.PHONY: periods period-fit period-search period-light period-spectra
 
 .PHONY: setup check test style analysis render reproduce fetch extract verify verify-raw score replay notes portable browser
 
@@ -82,6 +83,26 @@ example:
 highlights:
 	$(PY) tools/highlights.py
 
+# period-fit uses only events.csv. The light and spectral reductions require the replay data.
+period-fit:
+	$(PY) -m eclipsetiming.free_period
+	$(PY) -m eclipsetiming.free_window
+	$(PY) -m eclipsetiming.free_kepler
+	$(PY) -m eclipsetiming.free_shape
+
+period-search: period-fit
+	$(PY) -m eclipsetiming.free_compare
+	$(PY) -m eclipsetiming.free_archive
+
+periods: period-search
+	$(PY) -m eclipsetiming.free_figure
+
+period-light:
+	$(PY) -m eclipsetiming.free_light
+
+period-spectra:
+	$(PY) -m eclipsetiming.free_spectra
+
 bundle: verify
 	$(PY) -m tools.bundle build
 
@@ -93,6 +114,8 @@ portable: check-full
 	$(CAP) $(PY) tools/portable.py --replay
 
 browser:
+	node --check src/eclipsetiming/free_viewer.js
+	$(CAP) uv run --no-project --python $(PY) tools/check_free_viewer.py
 	node --check src/eclipsetiming/viewer.js
 	$(CAP) uv run --no-project --python $(PY) tools/check_viewer.py
 	node --check src/eclipsetiming/hi_viewer.js
@@ -111,6 +134,9 @@ analysis:
 	@set -eu; for stage in $(FOLLOWUP); do echo "== $$stage =="; $(PY) -um "eclipsetiming.$$stage"; done
 	@set -eu; for stage in $(RECHECK); do echo "== $$stage =="; $(PY) -um "eclipsetiming.$$stage"; done
 	$(MAKE) hi-analysis
+	$(MAKE) period-search
+	$(MAKE) period-light
+	$(MAKE) period-spectra
 
 hi-analysis:
 	@set -eu; for stage in $(HI_STAGES); do echo "== $$stage =="; $(CAP) $(PY) -um "eclipsetiming.$$stage"; done
@@ -129,6 +155,7 @@ render:
 	$(PY) -m eclipsetiming.transfer_figure
 	$(PY) -m eclipsetiming.flags_figure
 	$(PY) -m eclipsetiming.early_figure
+	$(PY) -m eclipsetiming.free_figure
 	$(CAP) $(PY) -m eclipsetiming.viewer
 	$(MAKE) hi-render
 

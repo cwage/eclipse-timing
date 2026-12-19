@@ -32,7 +32,7 @@ PRODUCTS = {
     "reference": ("data/reference", (".csv", ".md")),
     "literature": ("data/literature", (".csv",)),
     "portable": ("data/derived", (".csv", ".npz")),
-    "figure": ("figures", (".png",)),
+    "figure": ("figures", (".png", ".html")),
     "viewer": (".", (".html",)),
     "model": ("results", (".csv",)),
 }

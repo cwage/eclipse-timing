@@ -11,7 +11,7 @@ FOLDERS = {
     "literature": ("data/literature", ("*.csv",)),
     "portable": ("data/derived", ("*.npz", "*.csv")),
     "model": ("results", ("*.csv",)),
-    "figure": ("figures", ("*.png",)),
+    "figure": ("figures", ("*.png", "free-period.html")),
     "viewer": (".", ("eclipses.html", "bursts.html")),
     "download": (
         "data/raw",

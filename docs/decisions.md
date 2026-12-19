@@ -1302,3 +1302,20 @@ Assess a delay fitted to the training photometry when there are at
 least three seasons. Count each late event only once in the updating
 comparison. Report both visit and individual results without treating
 overlapping samples as additional experiments.
+
+## 2026-12-19 · Search without an input sky orbit
+
+I wrote the [timing plan](free-period-plan.md) after the earlier studies
+and before searching either TESS series for a free long period. The file
+has SHA-256 `a2294be1318c7c545d2db93a0419b08559347ba3880ce38e3393a86d064f44a2`.
+The primary estimate is the best sine wave. I kept the elliptical fit,
+the competing periods and all omitted seasons in the [results](free-period.md).
+The [reduction and archive checks](free-period-checks.md) came later.
+
+After comparing with Gaia’s motion on the sky, I specified the
+[fixed-speed test](free-period-spectra-plan.md) against previously
+examined spectra. After seeing those scores I added the
+[free speed multipliers](free-period-speed-check.md). The
+[examples in the figure](free-period-spectra.md) show the extremes
+and median of the observed comparison. These local records describe
+the order of the work without establishing an external timestamp.

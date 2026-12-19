@@ -34,10 +34,58 @@ Check Python style and types, the test suite, Markdown links and the
 make check
 ```
 
-A Git checkout includes 630 measured products, tables and plots.
+A Git checkout includes 652 measurements, tables, figures and an interactive viewer.
 With the data bundle absent, tests that require its contents are marked
 as skipped. A partial bundle fails verification. The five historical
 `report` entries preserve old hashes and are outside the current checks.
+
+## Search for a wider orbit
+
+Repeat the [timing search](free-period.md) on both stars from the
+CSVs in the checkout. This works offline after setup. It searches
+100 to 3,000 days, omits entire seasons, tests alternative periods
+on simulated data, compares the results with Gaia, checks other
+telescopes and redraws three plots and an interactive viewer.
+
+```sh
+make periods
+```
+
+To stop before any comparison with Gaia or other archives, run just
+the fits, simulated measurements and omission tests. Their only data
+input is [the list of TESS eclipse times](../data/derived/events.csv).
+
+```sh
+make period-fit
+```
+
+The [spectral plot](../figures/free-period-spectra.png) uses the saved
+[line samples and predictions](../results/free-period-lines.csv).
+The two commands below require the [replay bundle](#replay-bundle).
+The first measures the eclipses from scratch in two TESS reductions.
+The second tests the fitted periods against the original spectra and
+checks the prediction for each [calcium line](free-period-spectra.md).
+
+```sh
+make period-light
+```
+
+```sh
+make period-spectra
+```
+
+As a check on the inputs, we repeated the three stages in a clean
+directory with the code and no reference table, forecasts or prior
+results. We added only these files from `data/derived/` at each step.
+
+| Stage | Added inputs | Matching output tables |
+|---|---|---:|
+| Remeasure eclipses | `curves.npz`, `pipeline.npz`, `qlp.npz` | 2 |
+| Fit the original timing series | `events.csv` | 9 |
+| Predict the calcium lines | `spectra-360951739.npz`, `spectra-289095474.npz`, `width-quality.csv` | 4 |
+
+All 15 tables matched byte for byte. This checks which data the code
+uses. We already knew the catalogue periods when we chose the targets.
 
 ## Replay bundle
 
@@ -58,7 +106,7 @@ are already in place.
 make restore
 ```
 
-Check all 704 current products and run the tests with the archive present.
+Check all 726 current products and run the tests with the archive present.
 
 ```sh
 make check-full
@@ -83,18 +131,24 @@ Inspect those differences before updating the record.
 
 ## Offline viewers
 
-After restoring the bundle, open either file in the project root in a
-browser. Each file contains its own data and code.
+Open [figures/free-period.html](../figures/free-period.html) locally
+in a browser. Pick either star, compare two candidate orbits and click
+**Largest difference**. Then click **Next measured eclipse** to see
+an actual measurement. **Compare with Gaia** switches the second curve
+to the prediction from the motion on the sky. The file works offline.
+
+Two other viewers in the project root require the bundle.
 
 | File | Contents |
 |---|---|
 | `eclipses.html` | [181 deep eclipses](early.md) in nine visits. Select a dot or move the time slider to see the corresponding 13 × 13 exposure. |
 | `bursts.html` | [Brightenings between eclipses](../stereo/flash.md) seen by Kepler and TESS in TIC 350100733. |
 
-The pixel arrays for the first viewer are in `data/derived/early-frames.npz`
+The pixel arrays for `eclipses.html` are in `data/derived/early-frames.npz`
 and the corresponding light curves in `data/derived/curves.npz`.
 The Kepler pixels and times are in `data/derived/hi-k2.npz`.
-The [viewer tests](../tools/check_viewer.py) and [brightening tests](../tools/check_bursts.py)
+The [period tests](../tools/check_free_viewer.py), [eclipse tests](../tools/check_viewer.py)
+and [brightening tests](../tools/check_bursts.py)
 use Node, local Chrome or Chromium and a pinned Playwright version.
 The first run may fetch Playwright. The browser checks run with networking
 disabled in the browser context.
