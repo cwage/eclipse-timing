@@ -11,8 +11,10 @@ data/work/
 build/
 dist/
 
-# The replay bundle carries these large products.
+# Keep the two spectra sets needed for the wider-orbit comparison in Git.
 /data/derived/*.npz
+!/data/derived/spectra-360951739.npz
+!/data/derived/spectra-289095474.npz
 /eclipses.html
 /bursts.html
 

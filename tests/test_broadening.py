@@ -33,7 +33,6 @@ def test_translation_preserves_power():
     assert_allclose(width, 42.0, atol=1.0e-5)
 
 
-@pytest.mark.usefixtures("replay_data")
 def test_one_missing_line():
     sp = Spectra.load(PRIMARY[0])
     first = abs(C * (WAVE / CA[0] - 1)) < 315
@@ -61,7 +60,6 @@ def test_sign_is_free(r):
 
 
 @pytest.mark.parametrize("model", ["one", "outer", "no_delay"])
-@pytest.mark.usefixtures("replay_data")
 def test_velocity_gradient_and_template_projection(model):
     d = inputs(PRIMARY[1], False)
     p = np.array([55.0, 1.6] + ([] if model == "one" else [-2.0]) + [signed_phase(d), -0.02])
@@ -100,7 +98,6 @@ def test_saved_transits_and_masks():
 
 
 @pytest.mark.parametrize("third", [False, True])
-@pytest.mark.usefixtures("replay_data")
 def test_orbital_shifts_two_members(third):
     from eclipsetiming.component_check import derivatives
     from eclipsetiming.component_check import objective as inner_objective

@@ -9,7 +9,12 @@ from tools import inventory
 from tools.bundle import contents, package, unpack
 from tools.portable import TOP, build
 
-PAYLOADS = {"data/derived/test.npz": b"synthetic measurement", "eclipses.html": b"offline viewer"}
+SPECTRA = {name: b"sample spectrum" for name in inventory.CHECKOUT_SPECTRA}
+PAYLOADS = {
+    **SPECTRA,
+    "data/derived/test.npz": b"synthetic measurement",
+    "eclipses.html": b"offline viewer",
+}
 
 
 def checkout(root, files=None):
@@ -33,7 +38,8 @@ def checkout(root, files=None):
 
 def test_bundle_round_trip(tmp_path):
     source = checkout(tmp_path / "src", PAYLOADS)
-    dest = checkout(tmp_path / "dst")
+    dest = checkout(tmp_path / "dst", SPECTRA)
+    original = {name: (dest / name).stat().st_ino for name in SPECTRA}
     archive = tmp_path / "one.tar.gz"
     package(archive, source)
     second = tmp_path / "two.tar.gz"
@@ -43,6 +49,7 @@ def test_bundle_round_trip(tmp_path):
     before = (dest / "eclipses.html").stat().st_ino
     unpack(archive, dest, restore=True)
     assert (dest / "eclipses.html").stat().st_ino == before
+    assert {name: (dest / name).stat().st_ino for name in SPECTRA} == original
     assert {name: (dest / name).read_bytes() for name in PAYLOADS} == PAYLOADS
 
 
@@ -78,7 +85,7 @@ def test_manifest_paths_checked(tmp_path):
 
 
 def test_absent_and_partial_bundle_are_different(tmp_path, monkeypatch):
-    dest = checkout(tmp_path / "dest")
+    dest = checkout(tmp_path / "dest", SPECTRA)
     monkeypatch.setattr(inventory, "ROOT", dest)
     manifest = dest / "data/manifest.csv"
     inventory.verify(manifest, checkout=True)
@@ -86,4 +93,19 @@ def test_absent_and_partial_bundle_are_different(tmp_path, monkeypatch):
         inventory.verify(manifest)
     (dest / "eclipses.html").write_bytes(PAYLOADS["eclipses.html"])
     with pytest.raises(SystemExit, match="missing"):
+        inventory.verify(manifest, checkout=True)
+
+
+@pytest.mark.parametrize("tic", [360951739, 289095474])
+def test_checkout_checks_spectra_without_the_bundle(tmp_path, monkeypatch, tic):
+    name = f"data/derived/spectra-{tic}.npz"
+    dest = checkout(tmp_path / "dest", {k: v for k, v in SPECTRA.items() if k != name})
+    monkeypatch.setattr(inventory, "ROOT", dest)
+    manifest = dest / "data/manifest.csv"
+    assert name in SPECTRA
+    assert not inventory.has_replay_files(inventory.records(manifest))
+    with pytest.raises(SystemExit, match=f"{tic}.npz is missing"):
+        inventory.verify(manifest, checkout=True)
+    (dest / name).write_bytes(b"x" * len(SPECTRA[name]))
+    with pytest.raises(SystemExit, match=f"{tic}.npz differs"):
         inventory.verify(manifest, checkout=True)

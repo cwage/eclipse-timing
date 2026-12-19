@@ -6,6 +6,8 @@ from hashlib import file_digest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+# The existing replay archive contains these too. Always verify the Git copies.
+CHECKOUT_SPECTRA = {"data/derived/spectra-360951739.npz", "data/derived/spectra-289095474.npz"}
 FOLDERS = {
     "reference": ("data/reference", ("*.csv", "README.md")),
     "literature": ("data/literature", ("*.csv",)),
@@ -84,6 +86,15 @@ def bundled(row):
     return row["product"] == "viewer" or (row["product"] == "portable" and row["path"].endswith(".npz"))
 
 
+def bundle_only(row):
+    return bundled(row) and row["path"] not in CHECKOUT_SPECTRA
+
+
+def has_replay_files(rows):
+    """Even one archive-only file requires the full set to pass verification."""
+    return any((ROOT / row["path"]).exists() for row in rows if bundle_only(row))
+
+
 def records(manifest):
     with manifest.open() as stream:
         rows = list(csv.DictReader(stream))
@@ -95,10 +106,10 @@ def records(manifest):
 def verify(manifest, checkout=False):
     # Keep old report hashes in the historical record. Markdown is the maintained edition.
     rows = [row for row in records(manifest) if row["product"] != "report"]
-    extras = [row for row in rows if bundled(row)]
-    if checkout and extras and not any((ROOT / row["path"]).exists() for row in extras):
-        print(f"Git checkout only. Restore the {len(extras)} large files for full verification.")
-        rows = [row for row in rows if not bundled(row)]
+    if checkout and not has_replay_files(rows):
+        required = [row for row in rows if not bundle_only(row)]
+        print(f"Git checkout only. Restore {len(rows) - len(required)} files for full verification.")
+        rows = required
     issues = []
     for row in rows:
         p = ROOT / row["path"]

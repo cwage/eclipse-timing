@@ -13,6 +13,7 @@ from eclipsetiming.core import DAY, DERIVED, PRIMARY, RESULTS, ROOT, C, table
 from eclipsetiming.free_archive import loss
 from eclipsetiming.free_compare import candidates, components
 from eclipsetiming.free_spectra import phase_speed, velocity
+from eclipsetiming.spectra import CA, WAVE, Spectra
 
 
 def artificial():
@@ -208,6 +209,29 @@ def test_spectral_scores_reconcile_all_transits_and_intervals():
         sums = data.groupby("group")[name].agg(["size", "sum"])
         assert_allclose(sub.n, sums["size"])
         assert_allclose(sub.sse, sums["sum"], atol=1e-9)
+
+
+@pytest.mark.parametrize("tic", PRIMARY)
+def test_calcium_samples_match_included_spectra(tic):
+    sp = Spectra.load(tic)
+    pixels = table("free-period-lines", RESULTS)
+    q = pixels[pixels.tic == tic]
+    row = pd.Index(sp.transit).get_indexer(q.transit_id.astype("int64"))
+    col = pd.Index(WAVE.round(4)).get_indexer(q.nm)
+    assert set(row) == set(range(len(sp.t)))
+    assert (col >= 0).all()
+    assert_allclose(WAVE[col], q.nm, rtol=0, atol=1e-10)
+    assert_allclose(sp.flux[row, col], q.flux, rtol=0, atol=1e-10)
+    noise = np.nanmedian(sp.noise, axis=1)
+    assert_allclose((np.median(noise) / noise[row]) ** 2, q.weight, rtol=1e-9)
+
+    # Account for every usable sample in each 300 km/s window.
+    for line, center in enumerate(CA, start=1):
+        keep = np.isfinite(sp.flux) & (abs(C * (WAVE / center - 1)) < 300)
+        keep[keep.sum(axis=1) <= 2] = False
+        use = q.line == line
+        assert keep.sum() == use.sum()
+        assert keep[row[use], col[use]].all()
 
 
 def test_calcium_score_from_published_wavelengths_and_flux():
