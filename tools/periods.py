@@ -10,6 +10,7 @@ from eclipsetiming import (
     free_compare,
     free_figure,
     free_kepler,
+    free_medians,
     free_period,
     free_shape,
     free_spectra,
@@ -38,14 +39,22 @@ def verify(folder):
 def summary(folder):
     periods = table("free-period-comparison", folder)
     scores = table("free-period-spectra", folder)
-    print("Estimated periods of the wider orbits")
+    medians = table("free-period-medians", folder)
+    print("Wider periods in days. We knew Gaia’s periods but kept them out of both TESS fits.")
     for tic in PRIMARY:
         fits = periods[(periods.tic == tic) & (periods.grid == "sampled")].set_index("kind")
         best, other = fits.loc["ellipse"], fits.loc["ellipse-other"]
+        first = medians[(medians.tic == tic) & (medians.omit == 0)].iloc[0]
         tests = scores[(scores.tic == tic) & (scores.variant == "base")]
         wins = (tests.ellipse < tests["ellipse-other"]).sum()
         print(
-            f"TIC {tic}   TESS eclipse times {best.period_d:.0f} days   Gaia sky motion {best.gaia_d:.0f} days"
+            f"TIC {tic}   TESS sine (primary) {fits.loc['sine'].period_d:.1f}   "
+            f"TESS ellipse {best.period_d:.1f}   Gaia sky motion {best.gaia_d:.1f}"
+        )
+        print(
+            f"  Without the first season the sine fit gives {first.event_period_d:.1f} days from "
+            f"{first.events:.0f} eclipses, {first.median_period_d:.1f} days from "
+            f"{first.sectors:.0f} sector medians."
         )
         print(
             f"  {best.period_d:.0f} days predicted the calcium lines better than "
@@ -57,6 +66,7 @@ def replay(folder):
     print("Fitting the eclipse times and testing the effect of missing observations…", flush=True)
     with redirect_stdout(io.StringIO()):
         free_period.run(folder)
+        free_medians.run(folder)
         free_window.run(folder)
         free_kepler.run(folder)
         free_shape.run(folder)

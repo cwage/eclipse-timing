@@ -9,6 +9,7 @@ import pytest
 from numpy.testing import assert_allclose
 
 from eclipsetiming import free_kepler as elliptical
+from eclipsetiming import free_medians
 from eclipsetiming import free_period as period
 from eclipsetiming.core import DAY, DERIVED, PRIMARY, RESULTS, ROOT, C, table
 from eclipsetiming.free_archive import loss
@@ -25,10 +26,18 @@ def test_reader_example_verifies_only_the_rebuilt_products(tmp_path, capsys):
     periods.verify(tmp_path)
     periods.summary(tmp_path)
     report = capsys.readouterr().out
-    assert "16 tables, 3 plots and the offline viewer" in report
-    assert "TIC 360951739   TESS eclipse times 899 days   Gaia sky motion 895 days" in report
+    assert "17 tables, 4 plots and the offline viewer" in report
+    assert (
+        "TIC 360951739   TESS sine (primary) 912.2   TESS ellipse 899.5   Gaia sky motion 895.1"
+        in report
+    )
+    assert "956.5 days from 105 eclipses, 181.8 days from 6 sector medians" in report
     assert "420 days in 28 of 29 spectra" in report
-    assert "TIC 289095474   TESS eclipse times 745 days   Gaia sky motion 744 days" in report
+    assert (
+        "TIC 289095474   TESS sine (primary) 748.7   TESS ellipse 745.3   Gaia sky motion 744.4"
+        in report
+    )
+    assert "749.0 days from 200 eclipses, 752.5 days from 9 sector medians" in report
     assert "375 days in 20 of 39 spectra" in report
     (tmp_path / "free-period-archive.csv").write_bytes(b"changed")
     with pytest.raises(ValueError, match="free-period-archive.csv differs"):
@@ -36,6 +45,54 @@ def test_reader_example_verifies_only_the_rebuilt_products(tmp_path, capsys):
     (tmp_path / "extra.csv").touch()
     with pytest.raises(ValueError, match="extra.csv"):
         periods.verify(tmp_path)
+
+
+def test_median_search_replays_all_omissions(tmp_path):
+    free_medians.run(tmp_path)
+    results = table("free-period-medians", tmp_path)
+    pd.testing.assert_frame_equal(results, table("free-period-medians", RESULTS), rtol=1e-7, atol=1e-6)
+    peaks = table("free-period-peaks", RESULTS)
+    for tic, seasons in zip(PRIMARY, [5, 7], strict=True):
+        original = peaks[(peaks.tic == tic) & (peaks["rank"] == 1)].set_index("sample")
+        check = results[results.tic == tic].set_index("omit")
+        assert check.index.tolist() == list(range(-1, seasons))
+        expected = original.loc[["deep", *[f"omit-{i}" for i in range(seasons)]]]
+        assert_allclose(check.event_period_d, expected.period_d)
+        assert_allclose(check.event_rms_s, expected.rms_s)
+        assert_allclose(check.events, expected.n)
+        assert_allclose(check.sectors, expected.sectors)
+        assert check.loc[-1, "median_period_d"] == pytest.approx(original.loc["median", "period_d"])
+        assert (check.event_rms_s <= check.refit_rms_s).all()
+        assert (check.refit_rms_s <= check.median_on_events_s).all()
+
+
+def test_six_medians_against_individual_timings():
+    results = table("free-period-medians", RESULTS)
+    row = results[(results.tic == PRIMARY[0]) & (results.omit == 0)].iloc[0]
+    d = period.sample(table("events", DERIVED), PRIMARY[0])
+    d = d[~d.sector.isin([11, 12])]
+    med = d.groupby("sector").median()
+    assert len(d) == row.events == 105
+    assert len(med) == row.sectors == 6
+    assert row.median_period_d == pytest.approx(181.81, abs=0.01)
+    assert row.runner_up_d == pytest.approx(362.13, abs=0.01)
+    assert row.event_period_d == pytest.approx(956.48, abs=0.01)
+
+    # Independently score the same six-point curve at all 105 dates.
+    def design(t, days):
+        angle = 2 * np.pi * t / days
+        return np.column_stack([np.ones(len(t)), t, np.sin(angle), np.cos(angle)])
+
+    x = design(med.t, row.median_period_d)
+    beta = np.linalg.lstsq(x, med.y, rcond=None)[0]
+    assert_allclose(np.sqrt(np.mean((med.y - x @ beta) ** 2)), row.median_rms_s, atol=1e-6)
+    assert row.median_rms_s < row.runner_up_rms_s < 0.36
+    weights = 1 / np.sqrt(len(med) * d.groupby("sector").t.transform("size").to_numpy())
+    X = design(d.t, row.median_period_d) * weights[:, None]
+    y = d.y.to_numpy() * weights
+    assert_allclose(np.linalg.norm(y - X @ beta), row.median_on_events_s, atol=1e-6)
+    refit = np.linalg.lstsq(X, y, rcond=None)[0]
+    assert_allclose(np.linalg.norm(y - X @ refit), row.refit_rms_s, atol=1e-6)
 
 
 def artificial():

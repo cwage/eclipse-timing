@@ -12,7 +12,8 @@ from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
 from .core import BJD0, DAY, DERIVED, PRIMARY, RESULTS, ROOT, table, targets
 from .figures import GRID, INK, MUTED, ORANGE, PAPER, TEAL, save, years
 from .free_compare import candidates, components
-from .free_period import PIVOT, sample
+from .free_medians import fit_period, sector_medians
+from .free_period import PIVOT, sample, wave
 from .orbit import orbit
 
 PLUM = "#80548F"
@@ -206,6 +207,78 @@ def scans(folder):
     return fig
 
 
+def medians(folder):
+    tic = PRIMARY[0]
+    results = table("free-period-medians", folder)
+    fit = results[(results.tic == tic) & (results.omit == 0)].iloc[0]
+    deep = sample(table("events", DERIVED), tic)
+    d = deep[deep.season != fit.omit]
+    med = sector_medians(d)
+    event_beta, _ = fit_period(d, fit.event_period_d)
+    median_beta, _ = fit_period(med, fit.median_period_d)
+    centers = med.set_index("sector")
+    fig = page(
+        "One point per run hides the timing drift",
+        f"TIC {tic}    /    We left out 2019 and fitted a sine wave two ways using the same six TESS runs.",
+        9.2,
+    )
+    for i, (sector, g) in enumerate(d.groupby("sector")):
+        ax = fig.add_axes([0.102 + (i % 3) * 0.298, 0.547 - (i // 3) * 0.34, 0.255, 0.225])
+        ax.set_title(f"Sector {sector}    /    {len(g)} eclipses", fontsize=12, pad=8)
+        ax.set(xlim=(-15.5, 15.5), ylim=(-260, 260), xticks=[-10, 0, 10], yticks=range(-240, 241, 120))
+        ax.grid(axis="y")
+        ax.axhline(0, color=MUTED, lw=0.9)
+        mid, zero = centers.loc[sector, ["t", "y"]]
+        t = np.linspace(g.t.min(), g.t.max(), 151)
+        for period, beta, color, style, label in (
+            (fit.event_period_d, event_beta, TEAL, "-", "Individual fit"),
+            (fit.median_period_d, median_beta, ORANGE, "--", "Median fit"),
+        ):
+            ax.plot(
+                t - mid,
+                wave(t, 1 / period) @ beta - zero,
+                color=color,
+                ls=style,
+                lw=2.2,
+                label=f"{label} · {period:.1f} days",
+            )
+        ax.scatter(
+            g.t - mid, g.y - zero, s=33, color=INK, edgecolor=PAPER, lw=0.9, zorder=3, label="Eclipse"
+        )
+        ax.scatter(
+            0, 0, marker="D", s=95, facecolor="none", edgecolor=INK, lw=1.6, zorder=4, label="Run median"
+        )
+        if i == 0:
+            fig.legend(
+                *ax.get_legend_handles_labels(),
+                loc="center",
+                bbox_to_anchor=(0.51, 0.836),
+                ncol=4,
+                frameon=False,
+                fontsize=11.5,
+                handlelength=2.6,
+            )
+    fig.text(0.034, 0.49, "Seconds relative to each run’s median", rotation=90, ha="center", va="center")
+    fig.text(0.52, 0.146, "Days from each run’s median date", ha="center", fontsize=11)
+    fig.text(
+        0.065,
+        0.091,
+        f"On the same {len(d)} eclipses, the {fit.median_period_d:.1f}-day curve misses by "
+        f"{fit.median_on_events_s:.0f} seconds RMS. The {fit.event_period_d:.1f}-day curve misses by "
+        f"{fit.event_rms_s:.0f} seconds RMS.",
+        fontsize=11.5,
+        weight="bold",
+    )
+    fig.text(
+        0.065,
+        0.05,
+        "Each panel subtracts the same median from the measurements and both curves. Each run has equal weight.",
+        fontsize=10.5,
+        color=MUTED,
+    )
+    return fig
+
+
 def spectra(folder):
     """A real line at three ranks of the score and the comparison for every transit."""
     tic = PRIMARY[0]
@@ -372,6 +445,7 @@ def viewer(source, path):
 def run(source, out):
     save(timing(source), out / "free-period-orbit.png")
     save(scans(source), out / "free-period-scan.png")
+    save(medians(source), out / "free-period-medians.png")
     save(spectra(source), out / "free-period-spectra.png")
     viewer(source, out / "free-period.html")
 

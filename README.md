@@ -91,18 +91,37 @@ with the saved copies.
 ## How long is the wider orbit?
 
 If an eclipsing pair orbits a third star, its light has farther to travel
-during part of the orbit. This example uses early and late eclipses to
-estimate how long that wider orbit takes for two pairs. It runs offline
-after setup and takes a few minutes.
+during part of the orbit. Can we recover a known orbit from those delays?
+We chose two pairs whose Gaia periods we already knew. Both fits below
+use only the TESS eclipse times. We [planned](docs/free-period-plan.md)
+to try a sine wave first and an elliptical orbit as a check.
+
+| System | TESS sine wave | TESS ellipse | Gaia sky motion |
+|---|---:|---:|---:|
+| TIC 360951739 | 912.2 days | 899.5 days | 895.1 days |
+| TIC 289095474 | 748.7 days | 745.3 days | 744.4 days |
+
+**Why the individual eclipses matter.** Leave out the first season for
+TIC 360951739 and fit the 105 remaining eclipses. The sine wave gives
+956.5 days. Reduce those same eclipses to six points, one per observing
+run, and it gives **181.8 days**. [See what the six points miss](docs/free-period.md#what-one-point-per-run-leaves-out).
+
+Repeat that quick check for both pairs, leaving out each season in turn.
+
+```sh
+make period-medians
+```
+
+The full example runs offline after setup and takes a few minutes.
 
 ```sh
 make periods
 ```
 
-The last lines compare the [estimates from eclipse times](docs/free-period.md)
-with Gaia’s measurements of motion across the sky. They also show how often
-each orbit predicted the [calcium lines in Gaia’s spectra](docs/free-period-spectra.md)
-better than a shorter orbit.
+The last lines compare [both timing fits](docs/free-period.md) with Gaia.
+They also show how often the elliptical fit predicted the
+[calcium lines in Gaia’s spectra](docs/free-period-spectra.md) better
+than a shorter orbit.
 
 Open [figures/free-period.html](figures/free-period.html) locally to compare
 the orbits. All examples above use the files in Git. The

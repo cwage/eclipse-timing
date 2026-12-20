@@ -46,7 +46,7 @@ HI_FIGURES += hi_flash_figure hi_wave_figure hi_viewer hi_mrs_figure hi_halpha_f
 
 .PHONY: hi-fetch hi-extract hi-analysis hi-render
 .PHONY: example highlights verify-checkout check-full bundle restore
-.PHONY: periods period-fit period-search period-light period-spectra period-browser
+.PHONY: periods period-fit period-medians period-search period-light period-spectra period-browser
 
 .PHONY: setup check test style analysis render reproduce fetch extract verify verify-raw score replay notes portable browser
 
@@ -87,7 +87,10 @@ highlights:
 periods:
 	@$(PY) tools/periods.py
 
-period-fit:
+period-medians:
+	$(PY) -m eclipsetiming.free_medians
+
+period-fit: period-medians
 	$(PY) -m eclipsetiming.free_period
 	$(PY) -m eclipsetiming.free_window
 	$(PY) -m eclipsetiming.free_kepler

@@ -2,24 +2,31 @@
 
 [Reading guide](guide.md) · [Interactive comparison](reproduce.md#offline-viewers) · [Check the spectra](free-period-spectra.md) · [Repeat the search](reproduce.md#search-for-a-wider-orbit)
 
-**TIC 360951739 eclipses every 31½ hours. The arrival times drift back
-and forth by several minutes over roughly 900 days.** We measured that
-long cycle without giving the fit Gaia’s orbit. Gaia saw the combined
-light of the system move on the sky with a period of 895 days.
+**We already knew Gaia’s periods for both pairs.** We tested whether
+the TESS eclipse times could recover them without giving either fit
+the answer. This is a retrospective check of an established technique.
+[Borkovits and colleagues](https://arxiv.org/abs/1510.08272) used eclipse
+timing to look for third stars in Kepler data.
+
+**TIC 360951739** eclipses every 31½ hours. The arrival times drift back
+and forth by several minutes over roughly 900 days. The sine wave gave
+912 days and the ellipse gave 899. Gaia measured 895 days from the
+motion of the combined light on the sky.
 
 If the eclipsing pair moves around a third body, the light has farther
 to travel during part of the orbit. We can test that explanation because
 the changing delay predicts a speed. The 899-day timing model beat its
 420-day rival in [28 of 29 spectra](free-period-spectra.md).
 
-For **TIC 289095474**, 250 eclipses gave 745 days. Gaia measured 744.
+For **TIC 289095474**, 250 eclipses gave 749 days with a sine wave
+and 745 days with an ellipse. Gaia measured 744.
 The timing estimate changed little when we left out a season. The spectra
 barely distinguished 745 days from 375 days.
 
-These are two previously selected systems. The [19-hour pair from the
-comet video](original.md) is a different star. We knew the Gaia results
-before designing this check. It tests the information in the eclipse
-times and makes no claim of discovery.
+We [picked four promising pairs](../data/reference/README.md#inputs-and-methods)
+and ran this test on the two with the most observing seasons. The
+[19-hour pair from the comet video](original.md) is a different star.
+This selection cannot tell us how often the method works.
 
 ![The same 136 measured eclipses compared with the short alternative and then Gaia’s projected orbit](../figures/free-period-orbit.png)
 
@@ -29,7 +36,7 @@ for that eclipse.** Most of the disagreement falls in gaps like this one.
 
 ## What the timing search picked
 
-| System | Deep eclipses | Runs / seasons | Sine wave | Elliptical orbit | Gaia sky orbit |
+| System | Deep eclipses | Runs / seasons | Sine wave (primary) | Ellipse (check) | Gaia sky orbit |
 |---|---:|---:|---:|---:|---:|
 | TIC 360951739 | 136 | 8 / 5 | 912.2 days | 899.5 days | 895.1 days |
 | TIC 289095474 | 250 | 11 / 7 | 748.7 days | 745.3 days | 744.4 days |
@@ -62,10 +69,10 @@ We removed a whole season, repeated the search and predicted the missing
 eclipses. Each run contributes its median signed error. Here is the RMS
 of those errors over the runs. Smaller is better.
 
-| System | Constant | Steady period drift | Sine | Ellipse | Range of ellipse periods |
-|---|---:|---:|---:|---:|---:|
-| 360951739 | 370 s | 867 s | 245 s | 129 s | 876–964 days |
-| 289095474 | 226 s | 286 s | 21 s | 16 s | 744–746 days |
+| System | Constant | Steady period drift | Sine | Ellipse | Sine periods | Ellipse periods |
+|---|---:|---:|---:|---:|---:|---:|
+| 360951739 | 370 s | 867 s | 245 s | 129 s | 877–956 days | 876–964 days |
+| 289095474 | 226 s | 286 s | 21 s | 16 s | 746–752 days | 744–746 days |
 
 For 360951739 the sine missed the two 2019 visits by about seven and
 eight minutes. The ellipse improved on a constant clock in all eight
@@ -74,6 +81,40 @@ runs, but losing the 2023 season moved the answer to 964 days. **About
 all eleven runs. Its period is more stable than its shape.
 
 [Errors by run for the sine](../results/free-period-held.csv) · [Errors for the ellipse](../results/free-period-ellipse-held.csv) · [Different test using three early seasons](early.md)
+
+## What one point per run leaves out
+
+A reader found a **182-day** solution for TIC 360951739. We reproduced
+it by combining two checks we had run separately. First leave out 2019
+(sectors 11 and 12). Then replace each remaining run with one point at
+its median date and median timing offset.
+
+| TIC 360951739 | All five seasons | Without 2019 |
+|---|---:|---:|
+| Sine, individual eclipses | 912.2 days (136 eclipses) | 956.5 days (105 eclipses) |
+| Sine, one point per run | 910.1 days (8 points) | 181.8 days (6 points) |
+| Ellipse, individual eclipses | 899.5 days | 878.6 days |
+
+Six points leave little room to test a model with five free parameters
+(clock start, clock rate, amplitude, phase and period). The 181.8-day
+and 362.1-day curves fit the six points almost equally well, with RMS
+errors of 0.32 and 0.35 seconds.
+
+![Six observing runs. The dashed 182-day curve passes close to every median but misses the changes between individual eclipses, especially in sectors 66 and 93.](../figures/free-period-medians.png)
+
+Look at sector 93. The dashed curve drops by more than six minutes.
+The individual measurements stay within a minute of the median.
+Across **the same 105 eclipses**, the dashed curve misses by 85 seconds
+RMS. Holding its period fixed and refitting the other four parameters
+brings that to 81 seconds. The 956.5-day curve misses by 25 seconds.
+Both searches give each run equal total weight.
+
+These errors describe the retained observations. The 956.5-day fit
+still misses the two omitted runs by seven and eight minutes. For
+TIC 289095474, dropping each season in turn gave 743.6–752.5 days with
+one point per run and 746.1–751.6 days with individual eclipses.
+
+[Repeat the check](reproduce.md#one-point-per-observing-run) · [All 14 comparisons](../results/free-period-medians.csv)
 
 ## How much agrees with Gaia?
 
@@ -121,8 +162,9 @@ The [original forecasts and scoring rules](reproduce.md#forecasts) remain unchan
 <summary>Search grid, simulated clocks and data files</summary>
 
 The [sine search](../src/eclipsetiming/free_period.py) uses 12,001
-evenly spaced frequencies and refines the minima. Using equal weight per
-eclipse, medians per run or a 50–5,000 day range keeps the best periods
+evenly spaced frequencies and refines the minima. With every season
+included, using equal weight per eclipse, medians per run or a
+50–5,000 day range keeps the best periods
 within three days of the originals. Shallow dips alone favour 917 and
 750 days. The first star’s shallow result is weak, with RMS errors of
 219 and 222 seconds for the two best periods.
