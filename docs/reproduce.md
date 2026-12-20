@@ -34,7 +34,7 @@ Check Python style and types, the test suite, Markdown links and the
 make check
 ```
 
-The check covers 654 files in Git, including the interactive viewer.
+The check covers 656 files in Git, including the interactive viewer.
 With the data bundle absent, tests that require its contents are marked
 as skipped. A partial bundle fails verification. The five historical
 `report` entries preserve old hashes and are outside the current checks.
@@ -51,19 +51,21 @@ make periods
 
 The [example](../tools/periods.py) searches periods from 100 to 3,000 days,
 leaves out whole observing seasons and tests simulated observations.
-It then compares the fits with Gaia and other surveys. It rebuilds 16 tables,
-three plots and the [interactive viewer](#offline-viewers) in a temporary
+It then compares the fits with Gaia and other surveys. It rebuilds 17 tables,
+four plots and the [interactive viewer](#offline-viewers) in a temporary
 directory and compares each file byte for byte with the saved copy.
 
-The last lines report the **wider orbit** from the elliptical fit. Each
-count gives the number of spectra where that fit predicted the calcium
-lines better than the alternative. We chose the best competing fit whose
-period differed by more than 10%.
+The last lines give the **wider period** from the planned sine wave
+and the elliptical fit. They also show how the sine estimate changes
+[without the first season](#one-point-per-observing-run). For the
+spectral comparison we counted how often the elliptical fit predicted
+the calcium lines better than the best competing ellipse whose period
+differed by more than 10%.
 
-| System | TESS eclipse times | Gaia sky motion | Shorter alternative | Better predictions |
-|---|---:|---:|---:|---:|
-| TIC 360951739 | 899 days | 895 days | 420 days | 28 of 29 spectra |
-| TIC 289095474 | 745 days | 744 days | 375 days | 20 of 39 spectra |
+| System | TESS sine | TESS ellipse | Gaia sky motion | Rival ellipse | Better predictions |
+|---|---:|---:|---:|---:|---:|
+| TIC 360951739 | 912.2 days | 899.5 days | 895.1 days | 420 days | 28 of 29 spectra |
+| TIC 289095474 | 748.7 days | 745.3 days | 744.4 days | 375 days | 20 of 39 spectra |
 
 The spectra distinguish the two periods clearly for TIC 360951739.
 For TIC 289095474 the difference is small. We knew Gaia’s periods
@@ -102,11 +104,47 @@ results. We added only these files from `data/derived/` at each step.
 | Stage | Added inputs | Matching output tables |
 |---|---|---:|
 | Remeasure eclipses | `curves.npz`, `pipeline.npz`, `qlp.npz` | 2 |
-| Fit the original timing series | `events.csv` | 9 |
+| Fit the original timing series and repeat with sector medians | `events.csv` | 10 |
 | Predict the calcium lines | `spectra-360951739.npz`, `spectra-289095474.npz`, `width-quality.csv` | 4 |
 
-All 15 tables matched byte for byte. This checks which data the code
+All 16 tables matched byte for byte. This checks which data the code
 uses. We already knew the catalogue periods when we chose the targets.
+
+### One point per observing run
+
+After setup, this takes a few seconds and reads only
+[events.csv](../data/derived/events.csv).
+
+```sh
+make period-medians
+```
+
+For TIC 360951739, compare the rows marked `omit = -1` (all seasons)
+and `omit = 0` (first season removed). The individual eclipse fit
+shifts from 912.2 to 956.5 days. The median fit shifts from 910.1 to
+181.8 days. [See the six runs](free-period.md#what-one-point-per-run-leaves-out).
+
+The [code](../src/eclipsetiming/free_medians.py) splits the deep
+eclipses at gaps over 85 days before reducing any run to its median
+date and median offset. It repeats the same 100–3,000 day sine search
+with equal weight per run for every omission. This follow-up combines
+two checks that the [original plan](free-period-plan.md) treated separately.
+
+In the [results](../results/free-period-medians.csv), periods are in
+days and errors are root mean square (RMS) in seconds.
+
+| Columns | How to read them |
+|---|---|
+| `events`, `sectors` | Number of eclipses and runs retained. |
+| `event_period_d`, `event_rms_s` | Best fit to the individual eclipses. |
+| `median_period_d`, `median_rms_s` | Best fit to one point per run, scored on those points. |
+| `runner_up_d`, `runner_up_rms_s` | Next lowest error in the median search. |
+| `median_on_events_s` | Error of the unchanged median fit on the individual eclipses. |
+| `refit_rms_s` | Error after fitting the individual eclipses with the median period held fixed. |
+
+Compare the last two errors with `event_rms_s`. All three use the
+same retained eclipses. To check predictions for the missing seasons,
+see the [separate test](free-period.md#what-happens-if-we-hide-a-season).
 
 ## Replay bundle
 
@@ -127,7 +165,7 @@ has the two spectral files. Restore verifies those and adds the other
 make restore
 ```
 
-Check all 726 current products and run the tests with the archive present.
+Check all 728 current products and run the tests with the archive present.
 
 ```sh
 make check-full

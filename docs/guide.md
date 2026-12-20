@@ -23,6 +23,7 @@ A sector is an observing run. Several consecutive sectors can form one season.
 | What was the star in the clip? | [TIC 33445288](original.md) and [its light and motion](../figures/tic-33445288.png) |
 | Could an early clock predict the rest of the archive? | [First three seasons only](early.md), [the figure](../figures/early.png) and [181 individual eclipses](reproduce.md#offline-viewers) |
 | Can the eclipse times tell us how long the wider orbit takes? | [TESS alone](free-period.md), [the interactive comparison](reproduce.md#offline-viewers) and [a test using spectra](free-period-spectra.md) |
+| Why did a shorter period appear after dropping the first season? | [What one point per run leaves out](free-period.md#what-one-point-per-run-leaves-out) |
 | How much of the short orbit can we measure? | [Size, motion on the sky and the midpoint test](inner.md) |
 | What did TESS actually see? | [Images and eclipse depths](../figures/fields.png) and [how the measurements work](methods.md) |
 | Which clock predicts better? | [The two main stars](../figures/timing.png), [what the masses would mean](physical.md) and [the velocity disagreement](intervals.md) |
@@ -48,7 +49,7 @@ spectra come from observations. Smooth curves and paths show models.
 |---|---|
 | 33445288 · star in the clip | [One orbit in brightness and velocity](../figures/tic-33445288.png) |
 | Two timing targets | [Nine later visits](../figures/early.png) · [All 19 visits](../figures/timing.png) · [Spectral predictions](../figures/transfer.png) |
-| Periods from TESS alone | [Search both stars](../figures/free-period-scan.png) · [Compare with Gaia](../figures/free-period-orbit.png) · [Check 29 spectra](../figures/free-period-spectra.png) |
+| Periods from TESS alone | [Search both stars](../figures/free-period-scan.png) · [Six medians and 105 eclipses](../figures/free-period-medians.png) · [Compare with Gaia](../figures/free-period-orbit.png) · [Check 29 spectra](../figures/free-period-spectra.png) |
 | 360951739 | [Moving iron line](../figures/hi-iron.png) · [RAVE observation](../figures/hi-rave.png) · [Sector 100 clock](../figures/clock.png) |
 | 289095474 | [Three influential spectra](../figures/three-visits.png) · [Hydrogen line](../figures/hi-north.png) · [24-hour variation](../figures/variation.png) · [Variation through eclipse](../figures/visibility.png) |
 | 350100733 · timing | [1980s spectra](../figures/fleming.png) · [19 years of STEREO](../figures/hi-history.png) · [First four visits](../figures/hi-first.png) · [Neighbouring stars](../figures/hi-where.png) |
